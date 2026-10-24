@@ -1,8 +1,8 @@
 import { Injectable, signal, inject } from '@angular/core';
-import { HttpClient, HttpParams } from '@angular/common/http';
+import { HttpClient, HttpErrorResponse, HttpParams } from '@angular/common/http';
 import { Observable, forkJoin, of, throwError } from 'rxjs';
 import { map, tap, catchError } from 'rxjs/operators';
-import { environment } from '../../environments/environment.prod';
+import { environment } from '../../environments/environment';
 import { unwrapCollection } from '../shared/rxjs-operators';
 import {
   AgencyDocument,
@@ -26,6 +26,33 @@ import {
   KpiData,
   AgencyReservation,
 } from '../models';
+
+export function getTicketValidationRefusalMessage(error: unknown): string {
+  const errorBody = error instanceof HttpErrorResponse ? error.error : error;
+  const body =
+    typeof errorBody === 'object' && errorBody !== null
+      ? (errorBody as Record<string, unknown>)
+      : {};
+  const status = typeof body['boardingStatus'] === 'string' ? body['boardingStatus'] : '';
+  const messages: Record<string, string> = {
+    PAYMENT_NOT_CONFIRMED: 'Paiement non confirmé : ce billet ne peut pas être embarqué.',
+    ALREADY_BOARDED: 'Ce billet a déjà été validé à l’embarquement.',
+    CANCELLED: 'Ce billet ou cette réservation a été annulé(e).',
+    WRONG_TRIP: 'Ce billet appartient à un autre trajet que celui sélectionné.',
+    WRONG_AGENCY: 'Ce billet n’appartient pas à votre agence.',
+    TRIP_REQUIRED: 'Sélectionnez le trajet à contrôler avant de valider le billet.',
+    FINANCIAL_ERROR: 'Erreur financière : le billet n’a pas été validé. Contactez le support.',
+    EXPIRED: 'Ce billet ou le délai de paiement est expiré.',
+    INVALID_TICKET_STATUS: 'Le statut de ce billet ne permet pas son embarquement.',
+    NOT_FOUND: 'Aucun billet ne correspond au QR code ou au code saisi.',
+  };
+  if (messages[status]) {
+    return messages[status];
+  }
+  return typeof body['message'] === 'string'
+    ? body['message']
+    : 'La validation du billet a échoué.';
+}
 
 @Injectable({
   providedIn: 'root',
@@ -283,43 +310,15 @@ export class PartnerApiService {
 
   // ============= TICKETS =============
 
-  validateTicket(
-    ticketIdentifier: string | number,
-    agentId?: number,
-  ): Observable<TicketValidationResponse> {
-    let id: number;
-    if (typeof ticketIdentifier === 'number') {
-      id = ticketIdentifier;
-    } else {
-      const m = String(ticketIdentifier).match(/\d+/);
-      id = m ? parseInt(m[0], 10) : NaN;
-    }
+  validateTicket(ticketIdentifier: string, tripId: number): Observable<TicketValidationResponse> {
+    const identifier = /^TKT-\d+$/i.test(ticketIdentifier.trim())
+      ? { ticketCode: ticketIdentifier }
+      : { qrCodeToken: ticketIdentifier };
 
-    if (!id || isNaN(id)) {
-      return this.http.post<TicketValidationResponse>(`${this.apiUrl}/tickets/validate`, {
-        qrCode: ticketIdentifier,
-      } as any);
-    }
-
-    const body: any = {};
-    if (agentId) body.agentId = agentId;
-    return this.http.patch<any>(`${this.apiUrl}/tickets/${id}/validate`, body).pipe(
-      map(
-        (response) =>
-          ({
-            success: true,
-            ticketNumber: response.ticketNumber || `TKT-${id}`,
-            passengerName: response.passengerName || 'Passager Validé',
-            boardingStatus: response.boardingStatus || 'VALID',
-            message: response.message || 'Billet validé avec succès',
-            boardingTime: response.boardingTime || new Date().toISOString(),
-          }) as TicketValidationResponse,
-      ),
-      catchError((err) => {
-        console.error('Error validating ticket:', err);
-        throw err;
-      }),
-    );
+    return this.http.patch<TicketValidationResponse>(`${this.apiUrl}/tickets/validate`, {
+      ...identifier,
+      tripId,
+    });
   }
 
   getValidationStats(tripId: number | string): Observable<any> {

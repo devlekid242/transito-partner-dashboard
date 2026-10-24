@@ -9,7 +9,10 @@ import { StatCardComponent } from "../../components/stat-card/stat-card.componen
 import { ChartComponent } from "../../components/chart/chart.component";
 import { DatatableComponent } from "../../components/datatable/datatable.component";
 import { PageHeaderComponent } from "../../components/page-header/page-header.component";
-import { PartnerApiService } from "../../services/partner-api.service";
+import {
+  getTicketValidationRefusalMessage,
+  PartnerApiService,
+} from "../../services/partner-api.service";
 import { ToastService } from "../../components/toast/toast.component";
 import {
   ColumnDef,
@@ -49,6 +52,9 @@ export class DashboardPage implements OnInit {
   period = signal<"7j" | "30j" | "12m">("7j");
   openScanModal = signal(false);
   ticketCode = "";
+  selectedTripId: number | string | null = null;
+  scanTrips = computed(() => this.api.trajets());
+  scanTripsLoading = computed(() => this.api.isLoadingTrips());
   validating = signal(false);
 
   periods = [
@@ -97,22 +103,43 @@ export class DashboardPage implements OnInit {
   closeScanModal(): void {
     this.openScanModal.set(false);
     this.ticketCode = "";
+    this.selectedTripId = null;
   }
 
   validateTicketCode() {
-    if (!this.ticketCode) return;
+    if (!this.ticketCode.trim()) {
+      this.toast.warning('Saisissez un code billet ou un QR code.', 'Billet manquant');
+      return;
+    }
+    const tripId = Number(this.selectedTripId);
+    if (!Number.isInteger(tripId) || tripId <= 0) {
+      this.toast.warning(
+        'Sélectionnez le trajet à contrôler avant de valider le billet.',
+        'Trajet manquant',
+      );
+      return;
+    }
     this.validating.set(true);
-    this.api.validateTicket(this.ticketCode).subscribe({
+    this.api.validateTicket(this.ticketCode, tripId).subscribe({
       next: (res) => {
         this.validating.set(false);
+        if (!res.success) {
+          this.toast.danger(
+            getTicketValidationRefusalMessage(res),
+            'Validation échouée',
+          );
+          return;
+        }
         this.closeScanModal();
         this.toast.success(res, "Billet validé avec succès !");
-        this.ticketCode = "";
       },
       error: (err) => {
         this.validating.set(false);
         console.error("Erreur de validation:", err);
-        this.toast.danger(err, "Erreur lors de la validation du billet.");
+        this.toast.danger(
+          getTicketValidationRefusalMessage(err),
+          "Erreur lors de la validation du billet.",
+        );
       },
     });
   }

@@ -3,7 +3,7 @@ import { inject } from '@angular/core';
 import { from, throwError } from 'rxjs';
 import { catchError, switchMap } from 'rxjs/operators';
 import { AuthService } from '../services/auth.service';
-import { environment } from '../../environments/environment.prod';
+import { environment } from '../../environments/environment';
 
 let refreshPromise: Promise<string | null> | null = null;
 

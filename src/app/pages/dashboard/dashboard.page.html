@@ -181,6 +181,34 @@
           </div>
           <div class="mt-4 space-y-4">
             <div>
+              <label class="label" for="scan-trip">Trajet à contrôler</label>
+              <select
+                id="scan-trip"
+                class="input"
+                [(ngModel)]="selectedTripId"
+                [disabled]="scanTripsLoading()"
+              >
+                <option [ngValue]="null">Sélectionner un trajet</option>
+                @for (trip of scanTrips(); track trip.id) {
+                  <option [ngValue]="trip.id">
+                    {{ trip.departureCity || trip.origine || trip.departure || '—' }}
+                    →
+                    {{ trip.arrivalCity || trip.destination || trip.arrival || '—' }}
+                    ·
+                    {{ trip.departureTime || trip.heureDepart || '—' }}
+                  </option>
+                }
+              </select>
+              @if (scanTripsLoading()) {
+                <p class="mt-2 text-sm text-ink-500">Chargement des trajets...</p>
+              }
+              @if (scanTrips().length === 0) {
+                <p *ngIf="!scanTripsLoading()" class="mt-2 text-sm text-red-600">
+                  Aucun trajet chargé pour votre agence. Rechargez le tableau de bord avant le scan.
+                </p>
+              }
+            </div>
+            <div>
               <label class="label">Code du Billet ou QR Code</label>
               <input
                 type="text"
@@ -191,7 +219,7 @@
             </div>
             <button
               (click)="validateTicketCode()"
-              [disabled]="validating()"
+              [disabled]="validating() || scanTripsLoading() || scanTrips().length === 0"
               class="btn btn-primary w-full"
             >
               @if (validating()) {

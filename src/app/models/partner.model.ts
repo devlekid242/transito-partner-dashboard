@@ -291,9 +291,20 @@ export interface Notification {
 
 export interface TicketValidationResponse {
   success: boolean;
-  ticketNumber: string;
-  passengerName: string;
-  boardingStatus: 'VALID' | 'ALREADY_BOARDED' | 'NOT_FOUND' | 'CANCELLED';
+  ticketNumber?: string;
+  passengerName?: string;
+  boardingStatus:
+    | 'VALID'
+    | 'ALREADY_BOARDED'
+    | 'NOT_FOUND'
+    | 'CANCELLED'
+    | 'EXPIRED'
+    | 'INVALID_TICKET_STATUS'
+    | 'PAYMENT_NOT_CONFIRMED'
+    | 'WRONG_TRIP'
+    | 'WRONG_AGENCY'
+    | 'TRIP_REQUIRED'
+    | 'FINANCIAL_ERROR';
   message: string;
   boardingTime?: string;
 }

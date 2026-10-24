@@ -3,7 +3,7 @@ import { HttpClient } from '@angular/common/http';
 import { Router } from '@angular/router';
 import { toObservable } from '@angular/core/rxjs-interop';
 import { PartnerPermissionService } from './partner-permission.service';
-import { environment } from '../../environments/environment.prod';
+import { environment } from '../../environments/environment';
 import { AlertService } from './alert.service';
 
 export interface AuthResponse {
@@ -281,7 +281,11 @@ export class AuthService {
       return false;
     } catch (error) {
       console.error('Login error:', error);
-      this.alertService.error(error, 'Échec de la connexion', 'Une erreur est survenue lors de la connexion.');
+      this.alertService.error(
+        error,
+        'Échec de la connexion',
+        'Une erreur est survenue lors de la connexion.',
+      );
       return false;
     }
   }
@@ -330,8 +334,6 @@ export class AuthService {
 
   requestPasswordReset(email: string): Promise<any> {
     if (!email) return Promise.reject(new Error('Email requis'));
-    return this.http
-      .post(`${this.apiBaseUrl}/auth/forgot-password`, { email })
-      .toPromise();
+    return this.http.post(`${this.apiBaseUrl}/auth/forgot-password`, { email }).toPromise();
   }
 }

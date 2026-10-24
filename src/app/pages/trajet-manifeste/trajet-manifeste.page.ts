@@ -7,7 +7,10 @@ import { DatatableComponent } from '../../components/datatable/datatable.compone
 import { PageHeaderComponent } from '../../components/page-header/page-header.component';
 import { ModalComponent } from '../../components/modal/modal.component';
 import { ToastService } from '../../components/toast/toast.component';
-import { PartnerApiService } from '../../services/partner-api.service';
+import {
+  getTicketValidationRefusalMessage,
+  PartnerApiService,
+} from '../../services/partner-api.service';
 import { ColumnDef, ActionDef, ManifestData, Passenger } from '../../models';
 
 @Component({
@@ -192,8 +195,17 @@ export class TrajetManifestePage implements OnInit {
 
   validatePassenger(passenger: any): void {
     if (!passenger.ticketNumber) return;
-    
-    this.api.validateTicket(passenger.ticketNumber).subscribe({
+
+    const tripId = Number(this.tripInfo()?.tripId);
+    if (!Number.isInteger(tripId) || tripId <= 0) {
+      this.toast.warning(
+        'Le trajet de ce manifeste est introuvable. Rechargez le manifeste avant de valider un billet.',
+        'Trajet manquant',
+      );
+      return;
+    }
+
+    this.api.validateTicket(String(passenger.ticketNumber), tripId).subscribe({
       next: (response: any) => {
         if (response.success) {
           this.passengers.update((passengers) =>
@@ -203,12 +215,18 @@ export class TrajetManifestePage implements OnInit {
           );
           this.toast.success(response, `Passager ${passenger.name} validé avec succès`);
         } else {
-          this.toast.danger(response, 'Validation échouée');
+          this.toast.danger(
+            getTicketValidationRefusalMessage(response),
+            'Validation échouée',
+          );
         }
       },
       error: (error) => {
         console.error('Error validating ticket:', error);
-        this.toast.danger(error, 'Erreur de validation du billet');
+        this.toast.danger(
+          getTicketValidationRefusalMessage(error),
+          'Erreur de validation du billet',
+        );
       },
     });
   }

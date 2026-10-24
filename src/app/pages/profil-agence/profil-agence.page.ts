@@ -9,7 +9,7 @@ import { StatusBadgeComponent } from '../../components/status-badge/status-badge
 import { ToastService } from '../../components/toast/toast.component';
 import { PartnerApiService } from '../../services/partner-api.service';
 import { Agence, AgencyDocument, SelectOption } from '../../models';
-import { environment } from '../../../environments/environment.prod';
+import { environment } from '../../../environments/environment';
 import { ModalComponent } from '../../components/modal/modal.component';
 
 @Component({
