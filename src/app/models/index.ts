@@ -132,7 +132,6 @@ export interface Agence {
   status?: string;
   ratingCache?: string;
   isVerified?: boolean;
-  commissionRate?: string;
   createdAt?: string;
   documents?: AgencyDocument[];
   // Compatibilité avec quelques réponses historiques de l'API.

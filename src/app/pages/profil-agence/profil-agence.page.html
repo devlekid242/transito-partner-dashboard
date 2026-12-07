@@ -154,12 +154,6 @@
               {{ agency().kycStatut === 'verifie' ? 'Vérifiée' : 'En attente' }}
             </span>
           </div>
-          @if (agency().commissionRate) {
-            <div class="mt-3 flex items-center justify-between">
-              <span class="text-sm text-ink-500">Commission plateforme</span>
-              <span class="text-sm font-semibold text-ink-800">{{ agency().commissionRate }}%</span>
-            </div>
-          }
         </section>
 
         <section class="card p-5">
@@ -374,7 +368,7 @@
               class="flex flex-col-reverse gap-3 border-t border-ink-100 pt-5 sm:flex-row sm:items-center sm:justify-between"
             >
               <p class="text-xs text-ink-400">
-                Les informations de statut, de vérification et de commission sont gérées par la
+                Les informations de statut et de vérification sont gérées par la
                 plateforme.
               </p>
               <button type="submit" class="btn btn-primary" [disabled]="isSubmitting()">
