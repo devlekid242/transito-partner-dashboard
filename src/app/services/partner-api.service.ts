@@ -2,7 +2,7 @@ import { Injectable, signal, inject } from '@angular/core';
 import { HttpClient, HttpErrorResponse, HttpParams } from '@angular/common/http';
 import { Observable, forkJoin, of, throwError } from 'rxjs';
 import { map, tap, catchError } from 'rxjs/operators';
-import { environment } from '../../environments/environment';
+import { environment } from '../../environments/environment.prod';
 import { unwrapCollection } from '../shared/rxjs-operators';
 import {
   AgencyDocument,
@@ -223,7 +223,7 @@ export class PartnerApiService {
         booking.passengerName || booking.passenger?.fullName || booking.passenger?.name || '—',
       trajet: booking.route || `${booking.departureCity || '—'} → ${booking.arrivalCity || '—'}`,
       date: booking.bookingDate || booking.createdAt || '',
-      montant: Number(booking.price ?? booking.amount ?? booking.totalAmount ?? 0),
+      montant: Number(booking.price ?? booking.amount ?? booking.totalAmount ?? booking.ticketAmount ?? 0),
       statut: booking.status || booking.ticketStatus || booking.paymentStatus || 'en_attente',
     })) as Reservation[];
     this.reservations.set(mapped);
@@ -373,7 +373,7 @@ export class PartnerApiService {
             phoneNumber: t.passengerPhone || t.phoneNumber || '',
             boardingPoint: t.boardingPoint || t.boardingLocation || departureCity,
             deboardingPoint: t.deboardingPoint || t.destinationCity || arrivalCity,
-            price: Number(t.price) || undefined,
+            price: Number(t.price) || Number(t.ticketAmount) || undefined,
           };
         });
 
@@ -1113,7 +1113,7 @@ export class PartnerApiService {
       boardingPoint: r.boardingPoint || '',
       deboardingPoint: r.deboardingPoint || '',
       seatNumber: r.seatNumber || '',
-      montant: Number(r.totalPrice ?? 0),
+      montant: Number(r.totalPrice) || Number(r.ticketAmount) || 0,
       statut: r.status || 'En attente',
       tickets: (r.tickets || []).map((t: any) => ({
         id: t.id,

@@ -9,6 +9,7 @@ import {
   ArrowDownRight, Filter, Mail, Lock, Phone, MapPinned, Calendar, Ticket,
   FileText, Settings, ShieldCheck, TrendingUp, Banknote, CircleUser, Save,
   ArrowLeft, MoreVertical, Star, Bus as BusIcon,
+  Printer, QrCode, ArrowRight, User, CalendarX,
 } from 'lucide-angular';
 
 const REGISTRY: Record<string, any> = {
@@ -29,6 +30,8 @@ const REGISTRY: Record<string, any> = {
   banknote: Banknote, 'circle-user': CircleUser, save: Save,
   'arrow-left': ArrowLeft, 'more-vertical': MoreVertical, star: Star,
   'bus-front': BusIcon,
+  printer: Printer, 'qr-code': QrCode, 'arrow-right': ArrowRight, user: User,
+  'calendar-x': CalendarX,
 };
 
 export type IconName = keyof typeof REGISTRY;

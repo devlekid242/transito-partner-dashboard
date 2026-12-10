@@ -36,6 +36,25 @@ export class AjoutBusPage implements OnInit {
     { value: 'VIP', label: 'VIP' },
   ]);
 
+  // Disposition des sièges : « côté gauche de l'allée + côté droit »
+  seatLayouts = signal<SelectOption[]>([
+    { value: '2+1', label: '2+1 (VIP)' },
+    { value: '2+2', label: '2+2 (standard)' },
+    { value: '3+1', label: '3+1 (coaster)' },
+    { value: '3+2', label: '3+2 (grand modèle, ex. Yutong 55 places)' },
+  ]);
+
+  // Équipements à bord (les clés doivent rester identiques à Bus::AMENITIES côté backend)
+  amenityOptions = signal<SelectOption[]>([
+    { value: 'wifi', label: 'Wi-Fi' },
+    { value: 'climatisation', label: 'Climatisation' },
+    { value: 'ventilation', label: 'Ventilation' },
+    { value: 'toilettes', label: 'Toilettes' },
+    { value: 'television', label: 'Télévision' },
+    { value: 'prises_usb', label: 'Prises USB' },
+    { value: 'sieges_inclinables', label: 'Sièges inclinables' },
+  ]);
+
   busStatuses = signal<SelectOption[]>([
     { value: 'disponible', label: 'Disponible' },
     { value: 'maintenance', label: 'Maintenance' },
@@ -72,6 +91,8 @@ export class AjoutBusPage implements OnInit {
       capacity: ['', [Validators.required, Validators.min(1), Validators.max(100)]],
       category: ['Classique', [Validators.required]],
       status: ['disponible', [Validators.required]],
+      seatLayout: ['2+2', [Validators.required]],
+      amenities: [[] as string[]],
       acquisitionDate: [''],
       mileage: ['', [Validators.min(0)]],
       lastMaintenanceDate: [''],
@@ -96,6 +117,8 @@ export class AjoutBusPage implements OnInit {
           capacity: bus.capacity || bus.capacite || '',
           category: bus.category || 'Classique',
           status: bus.status || bus.statut || 'disponible',
+          seatLayout: bus.seatLayout || '2+2',
+          amenities: Array.isArray(bus.amenities) ? bus.amenities : [],
           acquisitionDate: bus.acquisitionDate ? bus.acquisitionDate.substring(0, 10) : '',
           mileage: bus.mileage || '',
           lastMaintenanceDate: bus.lastMaintenanceDate ? bus.lastMaintenanceDate.substring(0, 10) : '',
@@ -173,6 +196,38 @@ export class AjoutBusPage implements OnInit {
     return sanitized;
   }
 
+  isAmenitySelected(value: string): boolean {
+    return (this.busForm.value.amenities ?? []).includes(value);
+  }
+
+  toggleAmenity(value: string): void {
+    const current: string[] = this.busForm.value.amenities ?? [];
+    const next = current.includes(value)
+      ? current.filter((v) => v !== value)
+      : [...current, value];
+    this.busForm.patchValue({ amenities: next });
+    this.busForm.markAsDirty();
+  }
+
+  /**
+   * Aperçu du plan du bus selon la capacité et la disposition choisies.
+   * Même règle que le backend : numérotation par colonne (A1, A2… puis B1…).
+   */
+  seatSummary(): { rows: number; perRow: number; first: string; last: string; complete: boolean } | null {
+    const capacity = Number(this.busForm.value.capacity);
+    const [left, right] = String(this.busForm.value.seatLayout || '2+2')
+      .split('+')
+      .map(Number);
+    const perRow = left + right;
+    if (!capacity || capacity < 1 || !perRow) return null;
+
+    const rows = Math.ceil(capacity / perRow);
+    const lastIndex = capacity - 1;
+    const last =
+      String.fromCharCode(65 + Math.floor(lastIndex / rows)) + ((lastIndex % rows) + 1);
+    return { rows, perRow, first: 'A1', last, complete: rows * perRow === capacity };
+  }
+
   /**
    * Obtient les erreurs d'un champ
    */
@@ -190,4 +245,3 @@ export class AjoutBusPage implements OnInit {
     return null;
   }
 }
-

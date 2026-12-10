@@ -197,6 +197,33 @@ export interface Trip {
   notes?: string;
 }
 
+export type BoardingStatus = 'PENDING' | 'BOARDED' | 'NO_SHOW' | 'CANCELLED';
+
+/** Passager tel qu'affiché dans le manifeste (dérivé des billets renvoyés par l'API). */
+export interface ManifestPassenger {
+  id: number;
+  reservationId?: number;
+  name: string;
+  seatNumber: string | number;
+  ticketNumber: string;
+  boardingStatus: BoardingStatus;
+  phoneNumber?: string;
+  boardingPoint?: string;
+  deboardingPoint?: string;
+  price?: number;
+  qrCode?: string | null;
+  boardingTime?: string | null;
+  validatedByAgentName?: string | null;
+}
+
+export interface ManifestStop {
+  location: string;
+  time: string;
+  status: string;
+  completed?: boolean;
+  current?: boolean;
+}
+
 export interface ManifestData {
   tripId: number;
   route: {
@@ -214,6 +241,8 @@ export interface ManifestData {
   departureTime: string;
   arrivalTime?: string;
   busRegistrationNumber?: string;
+  category?: string;
+  agencyName?: string;
   seatsReserved?: number;
   busCapacity?: number;
   totalRevenue?: number;
@@ -239,26 +268,10 @@ export interface ManifestData {
     phone?: string;
     photo?: string;
   };
-  passengers: Array<{
-    id: number;
-    name: string;
-    seatNumber: number;
-    ticketNumber: string;
-    boardingStatus: 'PENDING' | 'BOARDED' | 'NO_SHOW' | 'CANCELLED';
-    phoneNumber?: string;
-    boardingPoint?: string;
-    deboardingPoint?: string;
-    price?: number;
-  }>;
+  passengers: ManifestPassenger[];
   boardingPoints?: Array<{ id?: number; name: string; time?: string; address?: string; city?: string }>;
   deboardingPoints?: Array<{ id?: number; name: string; time?: string; address?: string; city?: string }>;
-  stops?: Array<{
-    location: string;
-    time: string;
-    status: string;
-    completed?: boolean;
-    current?: boolean;
-  }>;
+  stops?: ManifestStop[];
   stats?: {
     total: number;
     boarded: number;

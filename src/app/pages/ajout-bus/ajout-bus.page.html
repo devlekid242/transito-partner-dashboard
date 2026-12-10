@@ -50,6 +50,14 @@
           }
         </div>
         <div>
+          <label class="label" for="seatLayout">Disposition des sièges</label>
+          <select id="seatLayout" class="input cursor-pointer" formControlName="seatLayout">
+            @for (layout of seatLayouts(); track layout.value) {
+              <option [value]="layout.value">{{ layout.label }}</option>
+            }
+          </select>
+        </div>
+        <div>
           <label class="label" for="status">Statut</label>
           <select id="status" class="input cursor-pointer" formControlName="status">
             @for (stat of busStatuses(); track stat.value) {
@@ -87,6 +95,35 @@
             formControlName="lastMaintenanceDate"
           />
         </div>
+        <div class="sm:col-span-2">
+          @if (seatSummary(); as plan) {
+            <p class="rounded-lg bg-ink-50 px-3 py-2 text-sm text-ink-700">
+              Plan du bus : {{ plan.rows }} rangées de {{ plan.perRow }} places
+              ({{ plan.first }} à {{ plan.last }}).
+              @if (!plan.complete) {
+                La dernière colonne sera incomplète : vérifiez la capacité et la disposition.
+              }
+            </p>
+          }
+        </div>
+        <fieldset class="sm:col-span-2">
+          <legend class="label">Équipements à bord</legend>
+          <div class="mt-2 flex flex-wrap gap-2">
+            @for (amenity of amenityOptions(); track amenity.value) {
+              <label
+                class="inline-flex cursor-pointer items-center gap-2 rounded-lg border border-ink-100 px-3 py-2 text-sm"
+                [class.bg-ink-50]="isAmenitySelected(amenity.value)"
+              >
+                <input
+                  type="checkbox"
+                  [checked]="isAmenitySelected(amenity.value)"
+                  (change)="toggleAmenity(amenity.value)"
+                />
+                {{ amenity.label }}
+              </label>
+            }
+          </div>
+        </fieldset>
       </div>
       <div class="flex justify-end gap-3 border-t border-ink-100 pt-5">
         <a routerLink="/gestion-flotte" class="btn btn-secondary">Annuler</a>

@@ -1,435 +1,356 @@
-<div
-  *ngIf="isLoading()"
-  class="p-container-margin space-y-widget-gap max-w-desktop-max-width mx-auto"
->
-  <div class="flex flex-col items-center justify-center min-h-[60vh] gap-4">
-    <div
-      class="w-12 h-12 border-4 border-primary/20 border-t-primary rounded-full animate-spin"
-    ></div>
-    <p class="text-on-surface-variant font-body-lg">Chargement de vos données...</p>
+@if (isLoading()) {
+  <div class="flex items-center justify-center p-12">
+    <div class="animate-spin rounded-full h-8 w-8 border-b-2 border-brand-600"></div>
+    <span class="ml-3 text-sm text-ink-600">Chargement du manifeste...</span>
   </div>
-</div>
-
-<!-- Canvas -->
-<div *ngIf="!isLoading()" class="flex-1 p-4 p-container-margin lg:p-8 overflow-y-auto">
-  <!-- Page Header -->
-  <div class="mb-8">
-    <h2 class="font-display-lg text-display-lg text-on-background mb-2">Manifeste de voyage</h2>
-    <p class="font-body-lg text-body-lg text-on-surface-variant">
-      Aperçu sur les manifeste et detail de voyage.
-    </p>
-  </div>
-  <!-- Trip Header Banner -->
-  <div class="mb-widget-gap glass-card rounded-xl overflow-hidden relative">
-    <div class="h-2 bg-primary w-full"></div>
-    <div
-      class="p-6 flex flex-col md:flex-row justify-between items-start md:items-center gap-6 relative z-10"
+} @else if (tripInfo(); as trip) {
+  <div class="space-y-6">
+    <!-- En-tête de page -->
+    <app-page-header
+      title="Manifeste de voyage"
+      subtitle="Passagers enregistrés et détails du trajet"
+      icon="ticket"
     >
-      <div class="flex items-start gap-4">
-        <div
-          class="w-12 h-12 rounded-lg bg-surface-container-high flex items-center justify-center text-primary flex-shrink-0"
-        >
-          <span class="material-symbols-outlined text-[32px]">route</span>
-        </div>
-        <div>
-          <div class="flex items-center gap-2 mb-1">
-            <span
-              class="px-2 py-0.5 rounded-full bg-success-green/20 text-success-green font-label-sm text-label-sm border border-success-green/30"
-              >{{
-                tripInfo()?.status === 'embarquement'
-                  ? 'EN COURS'
-                  : tripInfo()?.status === 'termine'
-                  ? 'TERMINE'
-                  : tripInfo()?.status === 'planifie'
-                  ? 'PLANIFIÉ'
-                  : 'EN ROUTE'
-              }}</span
-            >
-            <span class="font-mono-data text-mono-data text-outline">TRP-{{ tripInfo()?.tripId || '—' }}</span>
-          </div>
-          <h2
-            class="font-headline-lg text-headline-lg font-bold text-on-surface flex items-center gap-3"
+      <div class="flex flex-wrap items-center gap-2 no-print">
+        <a routerLink="/trip-schedule" class="btn btn-secondary">
+          <app-icon name="arrow-left" [size]="16" /> Planning
+        </a>
+        <button type="button" class="btn btn-secondary" (click)="printManifest()">
+          <app-icon name="printer" [size]="16" /> Imprimer
+        </button>
+        <button type="button" class="btn btn-primary" (click)="scanTicket()">
+          <app-icon name="qr-code" [size]="16" /> Scanner billet
+        </button>
+      </div>
+    </app-page-header>
+
+    <!-- Résumé du trajet -->
+    <div class="card p-5 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
+      <div class="space-y-1.5">
+        <div class="flex flex-wrap items-center gap-2">
+          <span
+            class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold border"
+            [ngClass]="tripStatus().classes"
           >
-            {{ tripInfo()?.route?.departure || tripInfo()?.departure || '—' }}
-            <span class="material-symbols-outlined text-outline">arrow_forward</span>
-            {{ tripInfo()?.route?.arrival || tripInfo()?.arrival || '—' }}
-          </h2>
-          <p class="font-body-md text-body-md text-on-surface-variant mt-1 flex items-center gap-2">
-            <span class="material-symbols-outlined text-[18px]">calendar_today</span>
-            {{ tripInfo()?.route?.departureDateTime || tripInfo()?.departureTime || '—' }}
-          </p>
+            {{ tripStatus().label }}
+          </span>
+          <span class="text-xs font-mono font-medium text-ink-500 bg-ink-100 px-2 py-0.5 rounded">
+            TRP-{{ trip.tripId || '—' }}
+          </span>
         </div>
-      </div>
-      <div class="flex gap-3 w-full md:w-auto">
-        <button
-          class="flex-1 md:flex-none flex items-center justify-center gap-2 px-4 py-2 bg-transparent border border-primary text-primary rounded-lg font-label-sm text-label-sm hover:bg-primary/5 transition-colors"
-          (click)="printManifest()"
-        >
-          <span class="material-symbols-outlined text-[20px]">print</span>
-          Imprimer Manifeste
-          </button>
-          <button
-          class="flex-1 md:flex-none flex items-center justify-center gap-2 px-4 py-2 bg-primary text-on-primary rounded-lg font-label-sm text-label-sm shadow-sm hover:opacity-90 transition-opacity"
-          (click)="scanTicket()"
-          >
-          <span class="material-symbols-outlined text-[20px]">qr_code_scanner</span>
-          Scanner Billet
-          </button>
-        </div>
-      </div>
-    <!-- Decorative background map pattern -->
-    <div
-      class="absolute right-0 top-0 bottom-0 w-1/3 opacity-5 pointer-events-none"
-      style="
-        background-image: radial-gradient(#0056c4 1px, transparent 1px);
-        background-size: 20px 20px;
-      "
-    ></div>
-</div>
-  <!-- Bento Grid Layout -->
-  <div class="grid grid-cols-1 lg:grid-cols-12 gap-widget-gap">
-    <!-- Bus & Crew Info (Left Column) -->
-    <div class="lg:col-span-4 flex flex-col gap-widget-gap">
-      <!-- Vehicle Info -->
-      <div class="bg-card-bg rounded-xl p-6 shadow-sm border border-border-subtle">
-        <h3
-          class="font-headline-md text-headline-md font-semibold text-on-surface mb-4 flex items-center gap-2"
->
-          <span class="material-symbols-outlined text-primary">directions_bus</span>
-          Véhicule
-        </h3>
-        <div class="flex items-center gap-4 mb-4">
-          <div
-            class="w-16 h-16 rounded-lg bg-surface-container overflow-hidden flex-shrink-0 border border-border-subtle"
-          >
-            <img
-              alt="Bus Image"
-              class="w-full h-full object-cover"
-              [attr.data-alt]="'Bus image for ' + (tripInfo()?.busInfo?.licensePlate || '')"
-              [src]="tripInfo()?.busInfo?.image || ''"
-            />
-      </div>
-      <div>
-            <p class="font-label-sm text-label-sm text-outline uppercase tracking-wider">
-              Plaque d'immatriculation
-        </p>
-            <p class="font-mono-data text-mono-data text-on-surface font-bold text-lg">
-              {{ tripInfo()?.busInfo?.licensePlate || '—' }}
-        </p>
-            <p class="font-body-md text-body-md text-on-surface-variant">
-              {{ tripInfo()?.busInfo?.model || '—' }} - {{ tripInfo()?.busInfo?.capacity || '—' }} places
+
+        <h2 class="text-xl font-bold text-ink-900 flex items-center gap-2.5 flex-wrap">
+          <span>{{ trip.route.departure || '—' }}</span>
+          <app-icon name="arrow-right" [size]="18" class="text-ink-400" />
+          <span>{{ trip.route.arrival || '—' }}</span>
+        </h2>
+
+        <p class="text-sm text-ink-600 flex items-center gap-2 flex-wrap">
+          <app-icon name="calendar" [size]="15" class="text-ink-400" />
+          <span>{{ formatDateTime(trip.departureTime) }}</span>
+          @if (trip.arrivalTime) {
+            <span class="text-ink-400">→</span>
+            <span>{{ formatDateTime(trip.arrivalTime) }}</span>
+          }
         </p>
       </div>
-        </div>
-        <div class="grid grid-cols-2 gap-4 pt-4 border-t border-border-subtle">
-      <div>
-            <p class="font-label-sm text-label-sm text-outline">Capacité</p>
-            <p class="font-stats-metric text-stats-metric text-on-surface">
-              {{ tripInfo()?.busInfo?.capacity || '—' }}
-        </p>
-      </div>
-      <div>
-            <p class="font-label-sm text-label-sm text-outline">Occupés</p>
-            <p class="font-stats-metric text-stats-metric text-primary">{{ passengers().length }}</p>
-          </div>
-      </div>
-      </div>
-      <!-- Crew Info -->
-      <div class="bg-card-bg rounded-xl p-6 shadow-sm border border-border-subtle">
-        <h3
-          class="font-headline-md text-headline-md font-semibold text-on-surface mb-4 flex items-center gap-2"
-        >
-          <span class="material-symbols-outlined text-primary">badge</span>
-          Équipage
-        </h3>
-        <div class="flex items-center gap-4 mb-4">
-          <img
-            alt="Driver Avatar"
-            class="w-12 h-12 rounded-full border-2 border-surface-bg"
-            [src]="tripInfo()?.driver?.photo || ''"
-          />
-          <div>
-            <p class="font-label-sm text-label-sm text-primary font-bold">Chauffeur Principal</p>
-            <p class="font-body-lg text-body-lg text-on-surface font-medium">
-              {{ tripInfo()?.driver?.name || '—' }}
-            </p>
-            <p class="font-label-sm text-label-sm text-outline">
-              {{
-                tripInfo()?.driver?.license
-                  ? 'Permis: ' +
-                    tripInfo()?.driver?.license +
-                    (tripInfo()?.driver?.experience ? ' - Exp: ' + tripInfo()?.driver?.experience : '')
-                  : ''
-              }}
-            </p>
     </div>
-  </div>
-        <div class="flex items-center gap-4 pt-4 border-t border-border-subtle">
-          <div
-            class="w-12 h-12 rounded-full bg-surface-container flex items-center justify-center text-outline"
->
-            <img
-              *ngIf="tripInfo()?.hostess?.photo"
-              [src]="tripInfo()?.hostess?.photo"
-              alt="hostess"
-              class="w-full h-full object-cover rounded-full"
-            />
-            <span *ngIf="!tripInfo()?.hostess?.photo" class="material-symbols-outlined">person</span>
+
+    <!-- Indicateurs KPI alignés sur Reservations -->
+    <div class="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
+      <app-stat-card
+        label="Passagers (hors annulés)"
+        [value]="stats().active + ' / ' + (trip.busInfo.capacity || '—')"
+        icon="users"
+        iconBg="bg-brand-50 text-brand-600"
+      />
+      <app-stat-card
+        label="Embarqués"
+        [value]="stats().boarded"
+        icon="check-circle"
+        iconBg="bg-emerald-50 text-emerald-600"
+      />
+      <app-stat-card
+        label="En attente"
+        [value]="stats().pending"
+        icon="clock"
+        iconBg="bg-amber-50 text-amber-600"
+      />
+      <app-stat-card
+        label="Revenus du trajet"
+        [value]="(stats().revenue | number) + ' FCFA'"
+        icon="wallet"
+        iconBg="bg-primary-50 text-primary-600"
+      />
+    </div>
+
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+      <!-- Colonne gauche : véhicule, équipage, progression -->
+      <div class="lg:col-span-4 space-y-6">
+        <!-- Véhicule -->
+        <div class="card p-5 space-y-4">
+          <div class="flex items-center justify-between">
+            <h3 class="text-sm font-bold uppercase tracking-wider text-ink-500 flex items-center gap-2">
+              <app-icon name="bus" [size]="16" class="text-brand-600" /> Véhicule
+            </h3>
           </div>
-          <div>
-            <p class="font-label-sm text-label-sm text-on-surface-variant font-bold">Hôtesse</p>
-            <p class="font-body-lg text-body-lg text-on-surface font-medium">
-              {{ tripInfo()?.hostess?.name || '—' }}
-            </p>
-          </div>
-        </div>
-      </div>
-      <!-- Trip Progress -->
-      <div class="bg-card-bg rounded-xl p-6 shadow-sm border border-border-subtle">
-        <h3 class="font-label-sm text-label-sm text-outline uppercase tracking-wider mb-4">
-          Progression du Trajet
-        </h3>
-        <div class="relative pl-6 pb-2">
-          <!-- Timeline line -->
-          <div class="absolute left-[11px] top-2 bottom-2 w-0.5 bg-border-subtle"></div>
-          <!-- Timeline items -->
-          <ng-container *ngIf="tripProgress().length; else noProgress">
-            <div *ngFor="let stop of tripProgress(); let i = index" class="relative mb-6">
-              <div
-                class="absolute -left-6 w-3 h-3 rounded-full"
-                [ngClass]="{
-                  'bg-success-green ring-4 ring-surface-bg': stop.completed,
-                  'bg-primary ring-4 ring-surface-bg animate-pulse': stop.current,
-                  'border-2 border-outline bg-surface-bg': !stop.current && !stop.completed
-                }"
-              ></div>
-              <p class="font-body-md text-body-md font-bold text-on-surface">{{ stop.location }}</p>
-              <p
-                class="font-label-sm text-label-sm"
-                [ngClass]="stop.completed ? 'text-outline' : stop.current ? 'text-primary' : 'text-outline'"
-              >
-                {{ stop.status }} • {{ stop.time || 'Horaires à venir' }}
+
+          <div class="flex items-center gap-3.5">
+            <div class="w-14 h-14 rounded-lg bg-ink-100 border border-ink-200 overflow-hidden flex items-center justify-center text-ink-400 shrink-0">
+              @if (trip.busInfo.image) {
+                <img [src]="trip.busInfo.image" [alt]="'Bus ' + trip.busInfo.licensePlate" class="w-full h-full object-cover" />
+              } @else {
+                <app-icon name="bus" [size]="24" />
+              }
+            </div>
+            <div class="min-w-0">
+              <p class="text-[11px] font-semibold uppercase tracking-wider text-ink-400">Immatriculation</p>
+              <p class="text-base font-bold font-mono text-ink-900 truncate">
+                {{ trip.busInfo.licensePlate || '—' }}
+              </p>
+              <p class="text-xs text-ink-600 truncate">
+                {{ trip.busInfo.model || '—' }} · {{ trip.busInfo.capacity || '—' }} places
               </p>
             </div>
-          </ng-container>
-          <ng-template #noProgress>
-            <p class="font-label-sm text-label-sm text-outline">Aucune progression disponible.</p>
-          </ng-template>
+          </div>
+
+          <div class="grid grid-cols-2 gap-3 pt-3 border-t border-ink-100">
+            <div>
+              <p class="text-xs text-ink-500">Capacité</p>
+              <p class="text-lg font-bold text-ink-900 mt-0.5">{{ trip.busInfo.capacity || '—' }}</p>
+            </div>
+            <div>
+              <p class="text-xs text-ink-500">Occupation</p>
+              <p class="text-lg font-bold text-brand-700 mt-0.5">{{ stats().occupancyRate }}%</p>
+            </div>
+          </div>
+        </div>
+
+        <!-- Équipage -->
+        <div class="card p-5 space-y-4">
+          <h3 class="text-sm font-bold uppercase tracking-wider text-ink-500 flex items-center gap-2">
+            <app-icon name="id-badge" [size]="16" class="text-brand-600" /> Équipage
+          </h3>
+
+          <div class="flex items-center gap-3">
+            <div class="w-10 h-10 rounded-full bg-ink-100 border border-ink-200 overflow-hidden flex items-center justify-center text-ink-500 shrink-0">
+              @if (trip.driver?.photo) {
+                <img [src]="trip.driver?.photo" alt="Chauffeur" class="w-full h-full object-cover" />
+              } @else {
+                <app-icon name="user" [size]="18" />
+              }
+            </div>
+            <div class="min-w-0">
+              <p class="text-xs font-semibold text-brand-700">Chauffeur principal</p>
+              <p class="text-sm font-semibold text-ink-900 truncate">{{ trip.driver?.name || '—' }}</p>
+              @if (trip.driver?.license || trip.driver?.phone) {
+                <p class="text-xs text-ink-500 truncate">
+                  @if (trip.driver?.license) { Permis : {{ trip.driver?.license }} }
+                  @if (trip.driver?.experience) { · Exp. {{ trip.driver?.experience }} }
+                  @if (trip.driver?.phone) { · {{ trip.driver?.phone }} }
+                </p>
+              }
+            </div>
+          </div>
+
+          <div class="flex items-center gap-3 pt-3 border-t border-ink-100">
+            <div class="w-10 h-10 rounded-full bg-ink-100 border border-ink-200 overflow-hidden flex items-center justify-center text-ink-500 shrink-0">
+              @if (trip.hostess?.photo) {
+                <img [src]="trip.hostess?.photo" alt="Hôtesse" class="w-full h-full object-cover" />
+              } @else {
+                <app-icon name="user" [size]="18" />
+              }
+            </div>
+            <div class="min-w-0">
+              <p class="text-xs font-semibold text-ink-500">Hôtesse</p>
+              <p class="text-sm font-semibold text-ink-900 truncate">{{ trip.hostess?.name || '—' }}</p>
+              @if (trip.hostess?.phone) {
+                <p class="text-xs text-ink-500 truncate">{{ trip.hostess?.phone }}</p>
+              }
+            </div>
+          </div>
+        </div>
+
+        <!-- Progression du trajet -->
+        <div class="card p-5 space-y-4">
+          <h3 class="text-sm font-bold uppercase tracking-wider text-ink-500">Progression du trajet</h3>
+          <div class="relative pl-5 space-y-4 before:content-[''] before:absolute before:left-[5px] before:top-2 before:bottom-2 before:w-0.5 before:bg-ink-200">
+            @for (stop of tripProgress(); track $index) {
+              <div class="relative">
+                <span
+                  class="w-3 h-3 rounded-full block -ml-5 mt-1 float-left ring-4 ring-white"
+                  [ngClass]="{
+                    'bg-brand-600': stop.completed,
+                    'bg-primary-600 animate-pulse': stop.current,
+                    'bg-white border-2 border-ink-300': !stop.current && !stop.completed
+                  }"
+                ></span>
+                <div class="pl-2">
+                  <p class="text-sm font-semibold text-ink-900">{{ stop.location }}</p>
+                  <p class="text-xs" [ngClass]="stop.current ? 'text-primary-600 font-medium' : 'text-ink-500'">
+                    {{ stop.status }} · {{ stop.time }}
+                  </p>
+                </div>
+              </div>
+            } @empty {
+              <p class="text-xs text-ink-500">Aucun arrêt renseigné pour ce trajet.</p>
+            }
+          </div>
         </div>
       </div>
-    </div>
-    <!-- Passenger List (Right Column) -->
-    <div
-      class="lg:col-span-8 bg-card-bg rounded-xl shadow-sm border border-border-subtle flex flex-col h-full overflow-hidden"
-    >
-      <div
-        class="p-6 border-b border-border-subtle flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4"
-      >
-        <div>
-          <h3 class="font-headline-md text-headline-md font-bold text-on-surface">
-            Manifeste des Passagers
-          </h3>
-          <p class="font-body-md text-body-md text-on-surface-variant mt-1">
-            {{ passengers().length }} embarqués sur {{ tripInfo()?.busInfo?.capacity || '—' }} réservations
-          </p>
-        </div>
-        <div class="flex gap-2">
-          <div class="relative">
-            <span class="material-symbols-outlined absolute left-2.5 top-2 text-[18px] text-outline"
-              >filter_list</span
-            >
+
+      <!-- Colonne droite : liste des passagers -->
+      <div class="lg:col-span-8 card overflow-hidden">
+        <div class="p-5 border-b border-ink-100 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+          <div>
+            <h3 class="text-base font-bold text-ink-900">Manifeste des passagers</h3>
+            <p class="text-xs text-ink-500 mt-0.5">
+              {{ stats().boarded }} embarqué(s) sur {{ stats().active }} passager(s)
+              @if (stats().cancelled) { · {{ stats().cancelled }} annulé(s) }
+            </p>
+          </div>
+
+          <div class="flex items-center gap-2 no-print">
+            <app-icon name="filter" [size]="15" class="text-ink-400 shrink-0" />
             <select
-              class="pl-9 pr-8 py-1.5 bg-surface-bg border border-border-subtle rounded-lg font-label-sm text-label-sm text-on-surface focus:ring-primary focus:border-primary appearance-none"
               #manifestStatusSelect
+              class="input py-1.5 text-xs font-medium w-auto min-w-[140px]"
               (change)="selectManifestStatus(manifestStatusSelect.value)"
             >
-              <option
-                *ngFor="let option of manifestStatusOptions()"
-                [value]="option.value"
-                [selected]="selectedManifestStatus() === option.value"
-              >
-                {{ option.label }}
-              </option>
+              @for (option of manifestStatusOptions(); track option.value) {
+                <option [value]="option.value" [selected]="selectedManifestStatus() === option.value">
+                  {{ option.label }}
+                </option>
+              }
             </select>
           </div>
         </div>
-      </div>
 
-      <!-- Utilisation du composant TableComponent avec cellules personnalisées -->
-      <app-table
-        [data]="filteredPassengers()"
-        [columns]="passengerColumns()"
-        [actions]="passengerActions()"
-        [pageSize]="10"
-      >
-        <ng-template #customCell let-item let-column="column">
-          <!-- Cellule personnalisée pour le siège -->
-          <div *ngIf="column.key === 'seatNumber'" class="p-3">
-            <span
-              [ngClass]="{
-                'bg-surface-container-high': item.boardingStatus === 'Embarqué',
-                'border border-warning-gold text-warning-gold': item.boardingStatus === 'En attente',
-                'bg-surface-variant text-outline line-through': item.boardingStatus === 'Annulé',
-              }"
-              class="inline-flex items-center justify-center w-8 h-8 rounded font-mono-data text-mono-data font-bold"
-            >
-              {{ item.seatNumber }}
-            </span>
-          </div>
-
-          <!-- Cellule personnalisée pour le passager -->
-          <div *ngIf="column.key === 'name'" class="p-3">
-            <p class="font-body-md text-body-md font-medium text-on-surface">{{ item.name }}</p>
-            <p class="font-label-sm text-label-sm text-outline">{{ item.phoneNumber || '—' }}</p>
-          </div>
-
-          <!-- Cellule personnalisée pour le billet -->
-          <div *ngIf="column.key === 'ticketNumber'" class="p-3">
-            <span class="font-mono-data text-mono-data text-on-surface-variant">{{ item.ticketNumber }}</span>
-          </div>
-
-          <!-- Cellule personnalisée pour le statut -->
-          <div *ngIf="column.key === 'boardingStatus'" class="p-3">
-            <span
-              [ngClass]="{
-                'bg-success-green/10 text-success-green border-success-green/20':
-                  item.boardingStatus === 'Embarqué',
-                'bg-warning-gold/10 text-tertiary-container border-warning-gold/30':
-                  item.boardingStatus === 'En attente',
-                'bg-danger-red/10 text-danger-red border-danger-red/20': item.boardingStatus === 'Annulé',
-              }"
-              class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-semibold border"
-            >
-              <span *ngIf="item.boardingStatus === 'Embarqué'" class="material-symbols-outlined text-[14px]"
-                >check_circle</span
-              >
-              <span
-                *ngIf="item.boardingStatus === 'En attente'"
-                class="material-symbols-outlined text-[14px]"
-                >schedule</span
-              >
-              <span *ngIf="item.boardingStatus === 'Annulé'" class="material-symbols-outlined text-[14px]"
-                >cancel</span
-              >
-              {{ item.boardingStatus }}
-            </span>
-          </div>
-        </ng-template>
-      </app-table>
-
-      <div
-        class="p-4 border-t border-border-subtle bg-surface-container-lowest flex justify-between items-center"
-      >
-        <span class="font-label-sm text-label-sm text-outline">Affichage 1-5 sur 50 sièges</span>
-        <div class="flex gap-1">
-          <button
-            class="w-8 h-8 flex items-center justify-center rounded border border-border-subtle text-outline hover:bg-surface-bg disabled:opacity-50"
-          >
-            <span class="material-symbols-outlined text-[18px]">chevron_left</span>
-          </button>
-          <button
-            class="w-8 h-8 flex items-center justify-center rounded bg-primary text-on-primary font-label-sm"
-          >
-            1
-          </button>
-          <button
-            class="w-8 h-8 flex items-center justify-center rounded border border-border-subtle text-on-surface hover:bg-surface-bg font-label-sm"
-          >
-            2
-          </button>
-          <button
-            class="w-8 h-8 flex items-center justify-center rounded border border-border-subtle text-on-surface hover:bg-surface-bg font-label-sm"
-          >
-            3
-          </button>
-          <span class="w-8 h-8 flex items-center justify-center text-outline">...</span>
-          <button
-            class="w-8 h-8 flex items-center justify-center rounded border border-border-subtle text-on-surface hover:bg-surface-bg"
-          >
-            <span class="material-symbols-outlined text-[18px]">chevron_right</span>
-          </button>
+        <div class="p-2 sm:p-4">
+          <app-datatable
+            [columns]="passengerColumns"
+            [data]="filteredPassengers()"
+            [exportable]="true"
+            [selectable]="true"
+            [rowActions]="passengerActions"
+          />
         </div>
       </div>
     </div>
   </div>
-</div>
+} @else {
+  <div class="card p-10 flex flex-col items-center justify-center text-center gap-3">
+    <app-icon name="calendar-x" [size]="36" class="text-ink-400" />
+    <p class="text-sm text-ink-600">Manifeste introuvable pour ce trajet.</p>
+    <a routerLink="/trip-schedule" class="btn btn-secondary">
+      <app-icon name="arrow-left" [size]="16" /> Retour au planning
+    </a>
+  </div>
+}
 
-<!-- Modal pour les détails du passager -->
-<app-modal
-  [isOpen]="isModalOpen()"
-  [title]="'Détails du Passager'"
-  [size]="'md'"
-  (close)="closeModal()"
->
-  <div *ngIf="selectedPassenger()" class="space-y-4">
-    <div class="grid grid-cols-2 gap-4">
-      <div>
-        <p class="text-label-sm text-label-sm text-outline">Siège</p>
-        <p class="text-body-md text-body-md text-on-surface font-semibold">
-          {{ selectedPassenger().seatNumber }}
-        </p>
+<!-- Détails du passager -->
+<app-modal [isOpen]="isModalOpen()" title="Détails du passager" (close)="closeModal()">
+  @if (selectedPassenger(); as p) {
+    <div class="space-y-4">
+      <div class="grid grid-cols-2 gap-4">
+        <div>
+          <p class="text-label-sm text-outline">Siège</p>
+          <p class="text-body-md text-on-surface font-semibold">{{ p.seatNumber }}</p>
+        </div>
+        <div>
+          <p class="text-label-sm text-outline">Nom</p>
+          <p class="text-body-md text-on-surface font-semibold">{{ p.name }}</p>
+        </div>
+        <div>
+          <p class="text-label-sm text-outline">Téléphone</p>
+          <p class="text-body-md text-on-surface font-semibold">{{ p.phoneNumber || 'Non défini' }}</p>
+        </div>
+        <div>
+          <p class="text-label-sm text-outline">Billet</p>
+          <p class="text-body-md text-on-surface font-semibold font-mono-data">{{ p.ticketNumber }}</p>
+        </div>
+        <div>
+          <p class="text-label-sm text-outline">Statut</p>
+          <p class="text-body-md text-on-surface font-semibold">{{ getStatusText(p.boardingStatus) }}</p>
+        </div>
+        <div>
+          <p class="text-label-sm text-outline">Prix du billet</p>
+          <p class="text-body-md text-on-surface font-semibold">
+            {{ p.price ? (p.price | number) + ' FCFA' : 'Non renseigné' }}
+          </p>
+        </div>
+        <div>
+          <p class="text-label-sm text-outline">Point d'embarquement</p>
+          <p class="text-body-md text-on-surface font-semibold">{{ p.boardingPoint || 'Non défini' }}</p>
+        </div>
+        <div>
+          <p class="text-label-sm text-outline">Point de débarquement</p>
+          <p class="text-body-md text-on-surface font-semibold">{{ p.deboardingPoint || 'Non défini' }}</p>
+        </div>
+        @if (p.boardingTime) {
+          <div class="col-span-2">
+            <p class="text-label-sm text-outline">Embarqué le</p>
+            <p class="text-body-md text-on-surface font-semibold">
+              {{ formatDateTime(p.boardingTime) }}
+              @if (p.validatedByAgentName) {
+                · par {{ p.validatedByAgentName }}
+              }
+            </p>
+          </div>
+        }
       </div>
-      <div>
-        <p class="text-label-sm text-label-sm text-outline">Nom</p>
-        <p class="text-body-md text-body-md text-on-surface font-semibold">
-          {{ selectedPassenger().name }}
-        </p>
-      </div>
-      <div>
-        <p class="text-label-sm text-label-sm text-outline">Téléphone</p>
-        <p class="text-body-md text-body-md text-on-surface font-semibold">
-          {{ selectedPassenger().phoneNumber || 'Non défini' }}
-        </p>
-      </div>
-      <div>
-        <p class="text-label-sm text-label-sm text-outline">Billet</p>
-        <p class="text-body-md text-body-md text-on-surface font-semibold font-mono-data">
-          {{ selectedPassenger().ticketNumber }}
-        </p>
-      </div>
-      <div>
-        <p class="text-label-sm text-label-sm text-outline">Statut</p>
-        <p class="text-body-md text-body-md text-on-surface font-semibold">
-          {{ selectedPassenger().boardingStatus }}
-        </p>
-      </div>
-      <div>
-        <p class="text-label-sm text-label-sm text-outline">Point d’embarquement</p>
-        <p class="text-body-md text-body-md text-on-surface font-semibold">
-          {{ selectedPassenger().boardingPoint || 'Non défini' }}
-        </p>
-      </div>
-      <div>
-        <p class="text-label-sm text-label-sm text-outline">Point de débarquement</p>
-        <p class="text-body-md text-body-md text-on-surface font-semibold">
-          {{ selectedPassenger().deboardingPoint || 'Non défini' }}
-        </p>
-      </div>
-      <div>
-        <p class="text-label-sm text-label-sm text-outline">Prix du billet</p>
-        <p class="text-body-md text-body-md text-on-surface font-semibold">
-          {{ selectedPassenger().price ? (selectedPassenger().price | currency:'XAF':'symbol') : 'Non renseigné' }}
-        </p>
+
+      <div class="flex justify-end gap-3 pt-4 border-t border-border-subtle">
+        <button
+          type="button"
+          class="px-4 py-2 border border-outline text-on-surface rounded-lg hover:bg-surface-container transition-colors"
+          (click)="closeModal()"
+        >
+          Fermer
+        </button>
+        @if (p.boardingStatus === 'PENDING') {
+          <button
+            type="button"
+            class="px-4 py-2 bg-primary text-on-primary rounded-lg hover:opacity-90 transition-opacity"
+            (click)="validatePassenger(p); closeModal()"
+          >
+            Valider l'embarquement
+          </button>
+        }
       </div>
     </div>
+  }
+</app-modal>
 
+<!-- Scanner / saisie d'un billet -->
+<app-modal [isOpen]="isScanOpen()" title="Scanner un billet" (close)="closeScan()">
+  <div class="space-y-4">
+    <p class="text-body-md text-on-surface-variant">
+      Scannez le QR code avec une douchette ou saisissez le numéro du billet (ex. TKT-12).
+    </p>
+    <input
+      #scanInput
+      type="text"
+      autocomplete="off"
+      placeholder="Numéro de billet ou QR code"
+      class="w-full px-3 py-2 bg-surface-bg border border-border-subtle rounded-lg text-body-md text-on-surface focus:ring-primary focus:border-primary"
+      (keydown.enter)="submitScan(scanInput.value); scanInput.value = ''"
+    />
     <div class="flex justify-end gap-3 pt-4 border-t border-border-subtle">
       <button
+        type="button"
         class="px-4 py-2 border border-outline text-on-surface rounded-lg hover:bg-surface-container transition-colors"
-        (click)="closeModal()"
+        (click)="closeScan()"
       >
-        Fermer
+        Annuler
+      </button>
+      <button
+        type="button"
+        class="px-4 py-2 bg-primary text-on-primary rounded-lg hover:opacity-90 transition-opacity"
+        (click)="submitScan(scanInput.value); scanInput.value = ''"
+      >
+        Valider
       </button>
     </div>
   </div>
 </app-modal>
-
-<!-- Notification Component -->
-<app-notification
-  [show]="showNotification()"
-  [type]="notificationType()"
-  [message]="notificationMessage()"
-  [duration]="5000"
->
-</app-notification>
-
